@@ -1,0 +1,84 @@
+
+{% extends "gene_search/base.html" %}
+
+{% block title %}Compare Genes &mdash; GenomicsDB{% endblock %}
+
+{% block content %}
+
+<h2>Compare Two Genes</h2>
+
+<form action="/compare/" method="get">
+  <label>Gene A: <input type="text" name="gene_a" value="{{ gene_a }}" placeholder="e.g. BRCA1"></label>
+  &nbsp;vs&nbsp;
+  <label>Gene B: <input type="text" name="gene_b" value="{{ gene_b }}" placeholder="e.g. TP53"></label>
+  <button type="submit">Compare</button>
+</form>
+
+{% if error %}
+<p><strong>Error:</strong> {{ error }}</p>
+{% endif %}
+
+{% if data_a and data_b %}
+
+<h3>Summary Comparison</h3>
+<table border="1" cellpadding="4">
+  <thead>
+    <tr><th>Metric</th><th>{{ gene_a }}</th><th>{{ gene_b }}</th></tr>
+  </thead>
+  <tbody>
+    <tr><td>ENSG ID</td><td>{{ data_a.ensembl.id|default:"N/A" }}</td><td>{{ data_b.ensembl.id|default:"N/A" }}</td></tr>
+    <tr><td>Biotype</td><td>{{ data_a.ensembl.biotype|default:"N/A" }}</td><td>{{ data_b.ensembl.biotype|default:"N/A" }}</td></tr>
+    <tr><td>Chromosome</td><td>{{ data_a.ensembl.seq_region_name|default:"N/A" }}</td><td>{{ data_b.ensembl.seq_region_name|default:"N/A" }}</td></tr>
+    <tr><td>Start</td><td>{{ data_a.ensembl.start|default:"N/A" }}</td><td>{{ data_b.ensembl.start|default:"N/A" }}</td></tr>
+    <tr><td>End</td><td>{{ data_a.ensembl.end|default:"N/A" }}</td><td>{{ data_b.ensembl.end|default:"N/A" }}</td></tr>
+    <tr><td>Strand</td><td>{{ data_a.ensembl.strand|default:"N/A" }}</td><td>{{ data_b.ensembl.strand|default:"N/A" }}</td></tr>
+    <tr><td>Transcripts</td><td>{{ data_a.ensembl.transcript_count|default:"N/A" }}</td><td>{{ data_b.ensembl.transcript_count|default:"N/A" }}</td></tr>
+    <tr><td>ClinVar Variants</td><td>{{ data_a.clinvar.total|default:"N/A" }}</td><td>{{ data_b.clinvar.total|default:"N/A" }}</td></tr>
+    <tr><td>Known Drugs</td><td>{{ data_a.ot.drug_count|default:"N/A" }}</td><td>{{ data_b.ot.drug_count|default:"N/A" }}</td></tr>
+    <tr><td>Disease Associations</td><td>{{ data_a.ot.association_count|default:"N/A" }}</td><td>{{ data_b.ot.association_count|default:"N/A" }}</td></tr>
+  </tbody>
+</table>
+
+<h3>{{ gene_a }} &mdash; Top Drugs</h3>
+{% if data_a.ot.drugs %}
+<table border="1" cellpadding="4">
+  <thead><tr><th>Drug</th><th>Max Phase</th><th>Indication</th></tr></thead>
+  <tbody>
+    {% for d in data_a.ot.drugs|slice:":8" %}
+    <tr><td>{{ d.name }}</td><td>{{ d.max_phase|default:"N/A" }}</td><td>{{ d.disease|default:"N/A" }}</td></tr>
+    {% endfor %}
+  </tbody>
+</table>
+{% else %}
+<p>No drugs found for {{ gene_a }}.</p>
+{% endif %}
+
+<h3>{{ gene_b }} &mdash; Top Drugs</h3>
+{% if data_b.ot.drugs %}
+<table border="1" cellpadding="4">
+  <thead><tr><th>Drug</th><th>Max Phase</th><th>Indication</th></tr></thead>
+  <tbody>
+    {% for d in data_b.ot.drugs|slice:":8" %}
+    <tr><td>{{ d.name }}</td><td>{{ d.max_phase|default:"N/A" }}</td><td>{{ d.disease|default:"N/A" }}</td></tr>
+    {% endfor %}
+  </tbody>
+</table>
+{% else %}
+<p>No drugs found for {{ gene_b }}.</p>
+{% endif %}
+
+<p>
+  <a href="/search/?gene={{ gene_a }}">Full results for {{ gene_a }}</a> |
+  <a href="/search/?gene={{ gene_b }}">Full results for {{ gene_b }}</a>
+</p>
+
+{% else %}
+<p>Quick comparisons:</p>
+<ul>
+  {% for gene in examples %}
+  <li><a href="/compare/?gene_a=BRCA1&gene_b={{ gene }}">BRCA1 vs {{ gene }}</a></li>
+  {% endfor %}
+</ul>
+{% endif %}
+
+{% endblock %}

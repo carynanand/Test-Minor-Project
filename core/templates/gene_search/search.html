@@ -1,0 +1,77 @@
+<div class="row">
+    <div class="col-12 mb-4">
+        <div class="card shadow-sm border-primary">
+            <div class="card-header bg-primary text-white d-flex justify-content-between align-items-center">
+                <h5 class="mb-0"><i class="fas fa-pills me-2"></i>Local Cancer Drug Mappings</h5>
+                <span class="badge bg-light text-dark">{{ cancer_drugs|length }} Matches</span>
+            </div>
+            <div class="card-body">
+                <div class="table-responsive">
+                    <table class="table table-hover align-middle">
+                        <thead class="table-light">
+                            <tr>
+                                <th>Drug Name</th>
+                                <th>Cancer Type</th>
+                                <th>Target Pathway/Gene</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for drug in cancer_drugs %}
+                            <tr>
+                                <td class="fw-bold text-primary">{{ drug.drug }}</td>
+                                <td>{{ drug.cancer_type }}</td>
+                                <td><small class="text-muted">{{ drug.target }}</small></td>
+                            </tr>
+                            {% empty %}
+                            <tr><td colspan="3" class="text-center text-muted">No local drug mappings found for this gene.</td></tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-12">
+        <div class="card shadow-sm border-info">
+            <div class="card-header bg-info text-white">
+                <h5 class="mb-0"><i class="fas fa-users me-2"></i>gnomAD Variant Data (Local DB)</h5>
+            </div>
+            <div class="card-body">
+                <div class="table-responsive" style="max-height: 500px; overflow-y: auto;">
+                    <table class="table table-sm table-striped sticky-header">
+                        <thead class="table-dark">
+                            <tr>
+                                <th>Variant (ID)</th>
+                                <th>Consequence</th>
+                                <th>Allele Count</th>
+                                <th>Allele Freq</th>
+                                <th>REVEL Score</th>
+                                <th>CADD Phred</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for var in gnomad_variants %}
+                            <tr>
+                                <td><code>{{ var.Variant }}</code></td>
+                                <td><span class="badge bg-secondary">{{ var.Consequence }}</span></td>
+                                <td>{{ var.AC }}</td>
+                                <td class="fw-bold">{{ var.AF|floatformat:6 }}</td>
+                                <td>
+                                    {% if var.REVEL_score %}
+                                        <span class="{% if var.REVEL_score > 0.5 %}text-danger{% endif %}">{{ var.REVEL_score }}</span>
+                                    {% else %}-{% endif %}
+                                </td>
+                                <td>{{ var.CADD_phred|default:"-" }}</td>
+                            </tr>
+                            {% empty %}
+                            <tr><td colspan="6" class="text-center text-muted">No variant frequency data found in local database.</td></tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
