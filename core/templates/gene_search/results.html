@@ -1,0 +1,244 @@
+{% extends "gene_search/base.html" %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h2>Results for: {{ gene }}</h2>
+    <form action="{% url 'watchlist_add' %}" method="POST">
+        {% csrf_token %}
+        <input type="hidden" name="gene" value="{{ gene }}">
+        <button class="btn {% if in_watchlist %}btn-success disabled{% else %}btn-outline-success{% endif %}">
+            {% if in_watchlist %}✓ In Watchlist{% else %}+ Add to Watchlist{% endif %}
+        </button>
+    </form>
+</div>
+
+<div class="row">
+    <div class="col-md-5">
+        <div class="card p-3">
+            <h4 class="border-bottom pb-2">Gene Information</h4>
+            <table class="table table-sm table-vertical">
+                <tr><th>Full Name</th><td>{{ ensembl.description }}</td></tr>
+                <tr><th>Biotype</th><td>{{ ensembl.biotype }}</td></tr>
+                <tr><th>Chromosomal Location</th><td>Chr {{ ensembl.seq_region_name }}: {{ ensembl.start }}-{{ ensembl.end }}</td></tr>
+                <tr><th>Ensembl ID</th><td><code>{{ ensembl.id }}</code></td></tr>
+            </table>
+        </div>
+    </div>
+
+    <div class="col-md-7">
+        <div class="card p-3">
+            <h4 class="border-bottom pb-2">Therapeutic & Clinical Data</h4>
+            <div class="row text-center">
+                <div class="col"><h5>{{ clinvar.total }}</h5><small>ClinVar Variants</small></div>
+                <div class="col"><h5>{{ open_targets.drug_count }}</h5><small>Known Drugs</small></div>
+                <div class="col"><h5>{{ open_targets.association_count }}</h5><small>Disease Links</small></div>
+            </div>
+        </div>
+        
+        <div class="mt-3">
+            <a href="{% url 'export_csv' %}?gene={{ gene }}" class="btn btn-sm btn-dark">Export ClinVar (CSV)</a>
+            <a href="{% url 'export_json' %}?gene={{ gene }}" class="btn btn-sm btn-outline-dark">Export All (JSON)</a>
+        </div>
+    </div>
+</div>
+<hr class="my-5">
+
+        <!-- Open Targets: Known Drugs -->
+        <div class="card mb-4">
+            <div class="card-header bg-success text-white">
+                <h5 class="mb-0"><i class="fas fa-capsules me-2"></i>Known Drugs (Open Targets)</h5>
+            </div>
+            <div class="card-body">
+                {% if open_targets.drugs and open_targets.drugs|length > 0 %}
+                <div class="table-responsive">
+                    <table class="table table-sm table-hover align-middle">
+                        <thead class="table-light">
+                            <tr>
+                                <th>Name</th><th>Type</th><th>Max Phase</th><th>Disease</th><th>Mechanism</th><th>Status</th><th>Link</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for drug in open_targets.drugs %}
+                            <tr>
+                                <td class="fw-bold">{{ drug.name }}</td>
+                                <td>{{ drug.drug_type }}</td>
+                                <td>{{ drug.max_phase }}</td>
+                                <td>{{ drug.disease }}</td>
+                                <td><small>{{ drug.mechanism }}</small></td>
+                                <td>{{ drug.status }}</td>
+                                <td>{% if drug.ot_url %}<a href="{{ drug.ot_url }}" target="_blank">Open Targets ↗</a>{% endif %}</td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                {% else %}
+                    <div class="text-muted">No known drugs found in Open Targets for this gene.</div>
+                {% endif %}
+            </div>
+        </div>
+
+        <!-- Open Targets: Disease Associations -->
+        <div class="card mb-4">
+            <div class="card-header bg-warning text-dark">
+                <h5 class="mb-0"><i class="fas fa-disease me-2"></i>Disease Associations (Open Targets)</h5>
+            </div>
+            <div class="card-body">
+                {% if open_targets.associations and open_targets.associations|length > 0 %}
+                <div class="table-responsive">
+                    <table class="table table-sm table-hover align-middle">
+                        <thead class="table-light">
+                            <tr>
+                                <th>Disease</th><th>Score</th><th>Datasource Scores</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for assoc in open_targets.associations %}
+                            <tr>
+                                <td>{{ assoc.disease_name }}</td>
+                                <td>{{ assoc.score }}</td>
+                                <td>
+                                    {% if assoc.datasource_scores %}
+                                        <ul class="mb-0 ps-3">
+                                            {% for src, val in assoc.datasource_scores.items %}
+                                                <li><b>{{ src }}</b>: {{ val }}</li>
+                                            {% endfor %}
+                                        </ul>
+                                    {% else %}-{% endif %}
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                {% else %}
+                    <div class="text-muted">No disease associations found in Open Targets for this gene.</div>
+                {% endif %}
+            </div>
+        </div>
+
+        <!-- Open Targets: Tractability -->
+        <div class="card mb-4">
+            <div class="card-header bg-info text-white">
+                <h5 class="mb-0"><i class="fas fa-flask me-2"></i>Tractability (Open Targets)</h5>
+            </div>
+            <div class="card-body">
+                {% if open_targets.tractability and open_targets.tractability|length > 0 %}
+                <ul class="mb-0">
+                    {% for t in open_targets.tractability %}
+                        <li><b>{{ t.label }}</b> ({{ t.modality }}): {{ t.value }}</li>
+                    {% endfor %}
+                </ul>
+                {% else %}
+                    <div class="text-muted">No tractability data found in Open Targets for this gene.</div>
+                {% endif %}
+            </div>
+        </div>
+
+        <!-- Open Targets: Safety Liabilities -->
+        <div class="card mb-4">
+            <div class="card-header bg-danger text-white">
+                <h5 class="mb-0"><i class="fas fa-exclamation-triangle me-2"></i>Safety Liabilities (Open Targets)</h5>
+            </div>
+            <div class="card-body">
+                {% if open_targets.safety_liabilities and open_targets.safety_liabilities|length > 0 %}
+                <ul class="mb-0">
+                    {% for s in open_targets.safety_liabilities %}
+                        <li>
+                            <b>{{ s.event }}</b> ({{ s.tissue }})
+                            {% if s.effects and s.effects|length > 0 %}
+                                <ul>
+                                    {% for e in s.effects %}
+                                        <li>
+                                            <b>{{ e.direction }}</b>:
+                                            {% if e.inhibition %}Inhibition: {{ e.inhibition }}{% endif %}
+                                            {% if e.activation %}<br>Activation: {{ e.activation }}{% endif %}
+                                        </li>
+                                    {% endfor %}
+                                </ul>
+                            {% endif %}
+                        </li>
+                    {% endfor %}
+                </ul>
+                {% else %}
+                    <div class="text-muted">No safety liabilities found in Open Targets for this gene.</div>
+                {% endif %}
+            </div>
+        </div>
+
+<div class="row">
+    <div class="col-12 mb-4">
+        <div class="card shadow-sm border-primary">
+            <div class="card-header bg-primary text-white d-flex justify-content-between align-items-center">
+                <h5 class="mb-0"><i class="fas fa-pills me-2"></i>Local Cancer Drug Mappings</h5>
+                <span class="badge bg-light text-dark">{{ cancer_drugs|length }} Matches</span>
+            </div>
+            <div class="card-body">
+                <div class="table-responsive">
+                    <table class="table table-hover align-middle">
+                        <thead class="table-light">
+                            <tr>
+                                <th>Drug Name</th>
+                                <th>Cancer Type</th>
+                                <th>Target Pathway/Gene</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for drug in cancer_drugs %}
+                            <tr>
+                                <td class="fw-bold text-primary">{{ drug.drug }}</td>
+                                <td>{{ drug.cancer_type }}</td>
+                                <td><small class="text-muted">{{ drug.target }}</small></td>
+                            </tr>
+                            {% empty %}
+                            <tr><td colspan="3" class="text-center text-muted">No local drug mappings found for this gene.</td></tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-12">
+        <div class="card shadow-sm border-info">
+            <div class="card-header bg-info text-white">
+                <h5 class="mb-0"><i class="fas fa-users me-2"></i>gnomAD Variant Data (Local DB)</h5>
+            </div>
+            <div class="card-body">
+                <div class="table-responsive" style="max-height: 500px; overflow-y: auto;">
+                    <table class="table table-sm table-striped sticky-header">
+                        <thead class="table-dark">
+                            <tr>
+                                <th>Variant (ID)</th>
+                                <th>Consequence</th>
+                                <th>Allele Count</th>
+                                <th>Allele Freq</th>
+                                <th>REVEL Score</th>
+                                <th>CADD Phred</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for var in gnomad_variants %}
+                            <tr>
+                                <td><code>{{ var.Variant }}</code></td>
+                                <td><span class="badge bg-secondary">{{ var.Consequence }}</span></td>
+                                <td>{{ var.AC }}</td>
+                                <td class="fw-bold">{{ var.AF|floatformat:6 }}</td>
+                                <td>
+                                    {% if var.REVEL_score %}
+                                        <span class="{% if var.REVEL_score > 0.5 %}text-danger{% endif %}">{{ var.REVEL_score }}</span>
+                                    {% else %}-{% endif %}
+                                </td>
+                                <td>{{ var.CADD_phred|default:"-" }}</td>
+                            </tr>
+                            {% empty %}
+                            <tr><td colspan="6" class="text-center text-muted">No variant frequency data found in local database.</td></tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

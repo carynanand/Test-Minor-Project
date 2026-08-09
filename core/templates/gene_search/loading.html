@@ -1,0 +1,14 @@
+{% extends "gene_search/base.html" %}
+{% block content %}
+<div class="text-center py-5">
+    <div class="spinner-border text-primary" role="status" style="width: 3rem; height: 3rem;"></div>
+    <h2 class="mt-4">Fetching data for {{ gene }}...</h2>
+    <p class="text-muted">Querying Ensembl, ClinVar, and Open Targets concurrently.</p>
+</div>
+<script>
+    // Redirect to the actual search view after a tiny delay
+    setTimeout(function(){
+        window.location.href = "{% url 'search' %}?gene={{ gene }}";
+    }, 500);
+</script>
+{% endblock %}

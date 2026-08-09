@@ -1,0 +1,59 @@
+
+{% extends "gene_search/base.html" %}
+
+{% block title %}Watchlist &mdash; GenomicsDB{% endblock %}
+
+{% block content %}
+
+<h2>Watchlist</h2>
+<p>Genes you have saved for quick access. Stored in your session.</p>
+
+{% if watchlist %}
+
+<p>{{ watchlist|length }} gene{% if watchlist|length != 1 %}s{% endif %} saved.</p>
+
+{% if watchlist|length > 1 %}
+<p>
+  <form method="post" action="/batch/" style="display:inline;">
+    {% csrf_token %}
+    <textarea name="genes" style="display:none;">{% for w in watchlist %}{{ w.gene }}
+{% endfor %}</textarea>
+    <button type="submit">Run Batch on All</button>
+  </form>
+  |
+  <a href="/compare/?gene_a={{ watchlist.0.gene }}&gene_b={% if watchlist|length > 1 %}{{ watchlist.1.gene }}{% endif %}">Compare first two</a>
+</p>
+{% endif %}
+
+<table border="1" cellpadding="4">
+  <thead>
+    <tr><th>Gene</th><th>Actions</th></tr>
+  </thead>
+  <tbody>
+    {% for w in watchlist %}
+    <tr>
+      <td>{{ w.gene }}</td>
+      <td>
+        <a href="/search/?gene={{ w.gene }}">View</a> |
+        <form method="post" action="/watchlist/remove/" style="display:inline;">
+          {% csrf_token %}
+          <input type="hidden" name="gene" value="{{ w.gene }}">
+          <input type="hidden" name="next" value="/watchlist/">
+          <button type="submit">Remove</button>
+        </form>
+      </td>
+    </tr>
+    {% endfor %}
+  </tbody>
+</table>
+
+{% else %}
+<p>Your watchlist is empty. Search for a gene and click "Add to Watchlist" to save it here.</p>
+<p>Examples:
+  {% for gene in examples %}
+  <a href="/search/?gene={{ gene }}">{{ gene }}</a>{% if not forloop.last %},{% endif %}
+  {% endfor %}
+</p>
+{% endif %}
+
+{% endblock %}

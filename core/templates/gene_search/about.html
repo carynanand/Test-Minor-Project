@@ -1,0 +1,180 @@
+
+{% extends "gene_search/base.html" %}
+{% block title %}API Docs — GenomicsDB{% endblock %}
+{% block nav_about %}active{% endblock %}
+
+{% block extra_head %}
+<style>
+  .docs-wrap { max-width: 860px; margin: 0 auto; padding: 2.5rem 0 4rem; }
+  .docs-hero { margin-bottom: 2.5rem; }
+  .docs-hero h2 { font-size: 2rem; font-weight: 800; letter-spacing: -0.02em; margin-bottom: 0.5rem; }
+  .docs-hero p { color: var(--muted); font-size: 0.9rem; line-height: 1.7; }
+  h3 { font-size: 1.1rem; font-weight: 700; margin-bottom: 0.75rem; }
+  .endpoint { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 1.25rem; margin-bottom: 1.25rem; }
+  .endpoint-method { display: inline-block; font-family: var(--font-mono); font-size: 0.7rem; font-weight: 700; padding: 0.2rem 0.5rem; border-radius: 4px; background: rgba(16,185,129,0.15); color: var(--accent3); border: 1px solid rgba(16,185,129,0.3); margin-right: 0.5rem; }
+  .endpoint-path { font-family: var(--font-mono); font-size: 0.9rem; color: var(--accent); }
+  .endpoint-desc { color: var(--muted); font-size: 0.82rem; margin-top: 0.4rem; }
+  .param-table { width: 100%; border-collapse: collapse; margin-top: 0.75rem; font-size: 0.8rem; }
+  .param-table th { text-align: left; padding: 0.4rem 0.5rem; font-family: var(--font-mono); font-size: 0.65rem; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); border-bottom: 1px solid var(--border); }
+  .param-table td { padding: 0.45rem 0.5rem; border-bottom: 1px solid rgba(30,48,80,0.4); vertical-align: top; }
+  .param-table tr:last-child td { border-bottom: none; }
+  code { font-family: var(--font-mono); font-size: 0.82em; background: rgba(0,212,255,0.08); color: var(--accent); padding: 0.1em 0.35em; border-radius: 4px; }
+  pre { background: var(--surface2); border: 1px solid var(--border); border-radius: 8px; padding: 1rem 1.25rem; overflow-x: auto; font-family: var(--font-mono); font-size: 0.78rem; line-height: 1.7; color: #94a3b8; margin-top: 0.75rem; }
+  pre .k { color: var(--accent2); }
+  pre .s { color: var(--accent3); }
+  pre .n { color: var(--accent); }
+  .source-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1rem; margin-bottom: 2rem; }
+  @media (max-width: 640px) { .source-grid { grid-template-columns: 1fr; } }
+  .source-card { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 1.25rem; }
+  .source-card h4 { font-size: 0.9rem; font-weight: 700; margin-bottom: 0.4rem; }
+  .source-card p { font-size: 0.75rem; color: var(--muted); line-height: 1.6; }
+  .source-card a { color: var(--accent); font-size: 0.72rem; font-family: var(--font-mono); text-decoration: none; }
+  .source-card a:hover { text-decoration: underline; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container">
+<div class="docs-wrap">
+
+  <div class="docs-hero">
+    <div style="font-family:var(--font-mono);font-size:0.7rem;text-transform:uppercase;letter-spacing:0.1em;color:var(--accent);margin-bottom:0.5rem;">Documentation</div>
+    <h2>API Reference</h2>
+    <p>GenomicsDB exposes two endpoints for programmatic access — a search endpoint returning all three data sources at once, and per-gene export endpoints for CSV and JSON download. All endpoints are GET requests, require no authentication, and are rate-limited only by the upstream APIs.</p>
+  </div>
+
+  <!-- Data sources -->
+  <div style="margin-bottom:2rem;">
+    <h3>Data Sources</h3>
+    <div class="source-grid">
+      <div class="source-card">
+        <h4>🧬 Ensembl</h4>
+        <p>Gene lookup by HGNC symbol via the Ensembl REST API. Returns ENSG ID, genomic coordinates, biotype, transcript count, and cross-references (GRCh38).</p>
+        <a href="https://rest.ensembl.org" target="_blank">rest.ensembl.org ↗</a>
+      </div>
+      <div class="source-card">
+        <h4>🔬 ClinVar</h4>
+        <p>Pathogenic and likely-pathogenic variant search using NCBI E-utilities (esearch + esummary). Filters by <code>[gene]</code> and <code>clinsig_pathogenic[prop]</code>.</p>
+        <a href="https://www.ncbi.nlm.nih.gov/clinvar/" target="_blank">ncbi.nlm.nih.gov/clinvar ↗</a>
+      </div>
+      <div class="source-card">
+        <h4>💊 Open Targets</h4>
+        <p>Target-disease associations, known drugs with clinical phase, and tractability assessment via the Open Targets Platform GraphQL API.</p>
+        <a href="https://platform.opentargets.org" target="_blank">platform.opentargets.org ↗</a>
+      </div>
+    </div>
+  </div>
+
+  <!-- Endpoints -->
+  <h3>Endpoints</h3>
+
+  <div class="endpoint">
+    <div><span class="endpoint-method">GET</span><span class="endpoint-path">/api/search/</span></div>
+    <div class="endpoint-desc">Returns all three data sources for a gene as a single JSON object. API calls run concurrently.</div>
+    <table class="param-table">
+      <thead><tr><th>Parameter</th><th>Type</th><th>Required</th><th>Description</th></tr></thead>
+      <tbody>
+        <tr><td><code>gene</code></td><td>string</td><td>Yes</td><td>HGNC gene symbol, case-insensitive (e.g. <code>BRCA1</code>)</td></tr>
+      </tbody>
+    </table>
+    <pre><span class="k">GET</span> <span class="s">/api/search/?gene=BRCA1</span>
+
+<span class="n">{
+  "gene": "BRCA1",
+  "ensembl": {
+    "success": true,
+    "id": "ENSG00000012048",
+    "display_name": "BRCA1",
+    "biotype": "protein_coding",
+    "seq_region_name": "17",
+    "start": 43044295,
+    "end": 43125482,
+    "strand": -1,
+    "transcript_count": 27,
+    ...
+  },
+  "clinvar": {
+    "success": true,
+    "total": 3842,
+    "variants": [ { "uid": "...", "title": "...", "clinical_significance": "Pathogenic", ... }, ... ]
+  },
+  "open_targets": {
+    "success": true,
+    "ensg_id": "ENSG00000012048",
+    "drug_count": 12,
+    "drugs": [ { "name": "Olaparib", "max_phase": 4, "disease": "Breast carcinoma", ... }, ... ],
+    "association_count": 47,
+    "associations": [ { "disease_name": "Breast carcinoma", "score": 0.9812, ... }, ... ],
+    ...
+  }
+}</span></pre>
+  </div>
+
+  <div class="endpoint">
+    <div><span class="endpoint-method">GET</span><span class="endpoint-path">/export/csv/</span></div>
+    <div class="endpoint-desc">Downloads a CSV file of up to 50 ClinVar variants for the gene (pathogenic filter).</div>
+    <table class="param-table">
+      <thead><tr><th>Parameter</th><th>Type</th><th>Required</th><th>Description</th></tr></thead>
+      <tbody>
+        <tr><td><code>gene</code></td><td>string</td><td>Yes</td><td>HGNC gene symbol</td></tr>
+      </tbody>
+    </table>
+    <pre><span class="k">GET</span> <span class="s">/export/csv/?gene=TP53</span>
+<span class="n">→ Downloads: TP53_clinvar_variants.csv</span>
+
+<span class="n">Columns: UID, Title, Clinical Significance, Variation Type,
+         Review Status, Last Evaluated, Genes, ClinVar URL</span></pre>
+  </div>
+
+  <div class="endpoint">
+    <div><span class="endpoint-method">GET</span><span class="endpoint-path">/export/json/</span></div>
+    <div class="endpoint-desc">Downloads the full JSON payload (all three sources) as a <code>.json</code> file.</div>
+    <table class="param-table">
+      <thead><tr><th>Parameter</th><th>Type</th><th>Required</th><th>Description</th></tr></thead>
+      <tbody>
+        <tr><td><code>gene</code></td><td>string</td><td>Yes</td><td>HGNC gene symbol</td></tr>
+      </tbody>
+    </table>
+    <pre><span class="k">GET</span> <span class="s">/export/json/?gene=EGFR</span>
+<span class="n">→ Downloads: EGFR_genomicsdb.json</span></pre>
+  </div>
+
+  <!-- Python example -->
+  <div style="margin-top:2rem;">
+    <h3>Python Usage Example</h3>
+    <pre><span class="k">import</span> requests
+
+<span class="n">BASE</span> = <span class="s">"http://127.0.0.1:8000"</span>
+gene = <span class="s">"BRCA1"</span>
+
+<span class="n">resp</span> = requests.get(f<span class="s">"{BASE}/api/search/"</span>, params={<span class="s">"gene"</span>: gene})
+data = resp.json()
+
+<span class="k">print</span>(data[<span class="s">"ensembl"</span>][<span class="s">"id"</span>])            <span class="n"># ENSG00000012048</span>
+<span class="k">print</span>(data[<span class="s">"clinvar"</span>][<span class="s">"total"</span>])         <span class="n"># 3842</span>
+<span class="k">print</span>(data[<span class="s">"open_targets"</span>][<span class="s">"drug_count"</span>]) <span class="n"># 12</span>
+
+<span class="n"># Download ClinVar CSV</span>
+csv_resp = requests.get(f<span class="s">"{BASE}/export/csv/"</span>, params={<span class="s">"gene"</span>: gene})
+with open(f<span class="s">"{gene}_variants.csv"</span>, <span class="s">"wb"</span>) as f:
+    f.write(csv_resp.content)</pre>
+  </div>
+
+  <!-- Notes -->
+  <div class="card neutral" style="margin-top:2rem;">
+    <div class="card-header">
+      <div class="card-icon neutral">ℹ</div>
+      <div><div class="card-title">Notes & Limitations</div></div>
+    </div>
+    <ul style="font-size:0.82rem;color:var(--muted);line-height:1.9;padding-left:1.2rem;">
+      <li>No API key required. NCBI recommends adding <code>&amp;email=you@example.com</code> to E-utilities calls in production.</li>
+      <li>ClinVar results are filtered to pathogenic variants only. Remove <code>AND clinsig_pathogenic[prop]</code> in <code>api_clients.py</code> to broaden.</li>
+      <li>Open Targets returns up to 15 drugs and 10 disease associations by default. Adjust the <code>size</code> parameter in the GraphQL query.</li>
+      <li>All three API calls run concurrently — typical response time is 1–3 seconds depending on network.</li>
+      <li>For production use: set <code>DEBUG=False</code>, change <code>SECRET_KEY</code>, and consider caching results with Django's cache framework.</li>
+    </ul>
+  </div>
+
+</div>
+</div>
+{% endblock %}

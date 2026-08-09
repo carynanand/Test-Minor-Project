@@ -1,0 +1,29 @@
+{% extends "gene_search/base.html" %}
+{% block content %}
+<div class="text-center py-5">
+    <h1>Gene Exploration Portal</h1>
+    <form action="{% url 'loading' %}" method="GET" class="mt-4">
+        <input type="text" name="gene" class="form-control form-control-lg d-inline-block w-50" placeholder="Enter Gene Symbol (e.g., BRCA1)">
+        <button type="submit" class="btn btn-primary btn-lg">Search</button>
+    </form>
+    <div class="mt-3">
+        Examples: {% for ex in examples %}<a href="{% url 'loading' %}?gene={{ ex }}" class="badge bg-secondary text-decoration-none m-1">{{ ex }}</a>{% endfor %}
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-md-6">
+        <h3>Recent History</h3>
+        <ul class="list-group">
+            {% for item in history %}
+            <li class="list-group-item d-flex justify-content-between align-items-center">
+                <a href="{% url 'loading' %}?gene={{ item.gene }}">{{ item.gene }}</a>
+                <span class="badge bg-primary rounded-pill">{{ item.ensg_id }}</span>
+            </li>
+            {% empty %}
+            <li class="list-group-item text-muted">No search history yet.</li>
+            {% endfor %}
+        </ul>
+    </div>
+</div>
+{% endblock %}

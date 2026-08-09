@@ -1,0 +1,72 @@
+
+{% extends "gene_search/base.html" %}
+
+{% block title %}Batch Search &mdash; GenomicsDB{% endblock %}
+
+{% block content %}
+
+<h2>Batch Search (up to 20 genes)</h2>
+
+<form action="/batch/" method="post">
+  {% csrf_token %}
+  <p>
+    <label for="genes">Gene symbols (one per line or comma-separated):</label><br>
+    <textarea id="genes" name="genes" rows="8" cols="40" placeholder="BRCA1&#10;TP53&#10;EGFR&#10;PTEN">{{ genes_text }}</textarea>
+  </p>
+  <button type="submit">Run Batch Search</button>
+</form>
+
+<p>Presets:
+  BRCA1, BRCA2, TP53, EGFR, KRAS, PTEN, APC, MYC, RB1, VHL
+</p>
+
+{% if error %}
+<p><strong>Error:</strong> {{ error }}</p>
+{% endif %}
+
+{% if results %}
+
+<h3>Results ({{ results|length }} genes)</h3>
+<p>
+  Export:
+  <a href="/export/batch-csv/?genes={% for r in results %}{{ r.gene }}{% if not forloop.last %},{% endif %}{% endfor %}">Download CSV</a> |
+  <a href="/api/batch/?genes={% for r in results %}{{ r.gene }}{% if not forloop.last %},{% endif %}{% endfor %}" target="_blank">JSON API</a>
+</p>
+
+<table border="1" cellpadding="4">
+  <thead>
+    <tr>
+      <th>Gene</th>
+      <th>ENSG ID</th>
+      <th>Biotype</th>
+      <th>Chr</th>
+      <th>ClinVar Variants</th>
+      <th>Known Drugs</th>
+      <th>Disease Associations</th>
+      <th>Status</th>
+      <th>Actions</th>
+    </tr>
+  </thead>
+  <tbody>
+    {% for r in results %}
+    <tr>
+      <td><a href="/search/?gene={{ r.gene }}">{{ r.gene }}</a></td>
+      <td>{{ r.ensg_id|default:"N/A" }}</td>
+      <td>{{ r.biotype|default:"N/A" }}</td>
+      <td>{% if r.chr %}chr{{ r.chr }}{% else %}N/A{% endif %}</td>
+      <td>{{ r.clinvar_total }}</td>
+      <td>{{ r.drug_count }}</td>
+      <td>{{ r.association_count }}</td>
+      <td>{% if r.ensembl_ok and r.ot_ok %}OK{% else %}Partial{% endif %}</td>
+      <td>
+        <a href="/search/?gene={{ r.gene }}">View</a> |
+        <a href="/compare/?gene_a={{ r.gene }}&gene_b=">Compare</a>
+      </td>
+    </tr>
+    {% endfor %}
+  </tbody>
+</table>
+
+{% endif %}
+
+{% endblock %}
